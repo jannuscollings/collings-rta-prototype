@@ -367,8 +367,8 @@ const timeFmt=(secs)=>[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map
 function todayShort(){return new Date().toLocaleString('en-AU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}
 function datePretty(v){if(!v)return 'Not set';const d=new Date(v+'T12:00:00');return isNaN(d.getTime())?v:d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});}
 const formInitial=(p,i)=>({saleDate:'2026-11-23',saleTime:'10:00',price:String(p.price),gst:'No',deposit:String(i===0?50000:Math.round(p.price*.1)),depositPct:'10',depositPaid:'0',paidMethod:'Unspecified',settlement:'0',settlementDate:'',conditional:'Yes',coolingWaived:'No',conditionalTerm:'0',buildingInspection:'No',conditionTitle:'',conditionsNotes:'',publish:'Do not publish',ownerOccupier:'No',bdm:'No',ofi:'No',sold:'No',financeReferral:'No',purchaserSolicitor:i===0?'RTA Test Purchaser Solicitor':'Sample Purchaser Solicitor',purchaserFirm:i===0?'RTA Test Purchaser Legal':'Sample Purchaser Legal',purchaserSolicitorEmail:'',vendorSolicitor:i===0?'RTA Test Vendor Solicitor':'Sample Vendor Solicitor',vendorFirm:i===0?'RTA Test Vendor Legal':'Sample Vendor Legal',vendorSolicitorEmail:'',summaryNotes:''});
-function makeSale(p,i){return {fields:formInitial(p,i),buyers:[{name:i===0?'RTA Test Purchaser':'Sample Purchaser '+i,email:'',phone:'',address:'',capacity:'Self',trust:'No',trustName:'',company:'',abn:''}],vendors:[{name:i===0?'RTA Test Vendor':'Sample Vendor '+i,email:'',capacity:'Self',company:''}],offerSaved:i===0,contractReady:false,contractGenerated:false,purchaserRequested:false,vendorRequested:false,purchaserSigned:false,vendorSigned:false,priceChanged:false,vendorInitialled:false,purchaserReinitialRequested:false,purchaserReinitialled:false,exchangeComplete:false,contractFile:'',attachments:[],activity:i===0?[{name:'Existing $500,000 draft verified in RTA Mac app',date:'23 Nov 2026 · observed'}]:[],signatureData:{},initialData:{}};}
-function makeAuction(){return {operatorEntered:false,startedAt:null,elapsedStored:0,bidders:0,mode:'Hand writing',typed:'',bids:[],result:'',onMarket:false};}
+function makeSale(p,i){return {fields:formInitial(p,i),buyers:[{name:i===0?'RTA Test Purchaser':'Sample Purchaser '+i,email:'',phone:'',address:'',capacity:'Self',trust:'No',trustName:'',company:'',abn:''}],vendors:[{name:i===0?'RTA Test Vendor':'Sample Vendor '+i,email:'',capacity:'Self',company:''}],offerSaved:i===0,contractVersion:1,contractVersions:[],signingRequests:{},contractReady:false,contractGenerated:false,purchaserRequested:false,vendorRequested:false,purchaserSigned:false,vendorSigned:false,priceChanged:false,vendorInitialled:false,purchaserReinitialRequested:false,purchaserReinitialled:false,exchangeComplete:false,contractFile:'',attachments:[],activity:i===0?[{name:'Existing $500,000 draft verified in RTA Mac app',date:'23 Nov 2026 · observed'}]:[],signatureData:{},initialData:{}};}
+function makeAuction(){return {operatorEntered:false,startedAt:null,elapsedStored:0,bidders:0,mode:'Hand writing',typed:'',bids:[],corrections:[],result:'',onMarket:false};}
 const seedSales=sampleSales.slice(),seedAuctions=sampleAuctions.slice();
 function seedDemo(){
  return {
@@ -537,7 +537,7 @@ const title=revisions?(vendor?'Vendor Initials':'Purchaser Initials'):(vendor?'V
 return topBack('Private Sales','back-detail')+wrapTitle(title,`${p.address} · ${recipientMode==='in-room'?'Sign In Room':'Offsite Signing · LOCAL SIMULATION'}`,btn('Exit signing view','back-detail','secondary'))+
  `<div class="layout-2"><div><div class="card"><div class="card-head"><div><h2>Contract</h2><p>${vendor?'Vendor Signature':'Purchaser Signature'} · ${revisions?'Price amendment initials':'Electronic Signing Terms and Conditions'}</p></div>${badge(alreadyDone?'Completed · demo':'Waiting for signature',alreadyDone?'signed':'pending')}</div>
  ${safeNote('This is a private local simulation of the RTA guide’s signing sequence. No email link is created, no identity is verified and no legally enforceable e-signature is produced.','minimal')}
- <div class="card" style="box-shadow:none;background:#f9fbfc"><h3>${revisions?'Revised Sale Price':'Contract of Sale'}</h3>${kv('Property',esc(p.address))}${kv('Sale Price',money(s.fields.price))}${kv('Signing party',esc(vendor?s.vendors[0]?.name:s.buyers[0]?.name))}${kv('Signing method',esc(recipientMode==='in-room'?'In Room':'Offsite demo'))}</div>
+ <div class="card" style="box-shadow:none;background:#f9fbfc"><h3>${revisions?'Revised Sale Price':'Contract of Sale'}</h3>${kv('Property',esc(p.address))}${kv('Sale Price',money(s.fields.price))}${kv('Contract version',String(s.contractVersion||1))}${kv('Signing party',esc(vendor?s.vendors[0]?.name:s.buyers[0]?.name))}${kv('Signing method',esc(recipientMode==='in-room'?'In Room':'Offsite demo'))}</div>
  ${alreadyDone?`<div class="info-box success">${ic('check')} ${revisions?'Revised price has been initialled.':'Signature has been recorded for the local demo.'}</div>${btn('Return to Contract','back-detail','primary')}`:
  !signingConsentAccepted?`<div style="margin-top:18px"><h3>Electronic Signing Terms and Conditions</h3><label class="check-row" style="align-items:flex-start"><input type="checkbox" id="signing-consent" ${consent?'checked':''}/><span>I Agree to use Electronic Signing <span class="muted small">(demo consent only)</span></span></label></div><div class="btn-group">${btn('Cancel','back-detail')}${btn('Continue','accept-signing','cyan')}</div>`:`
  <div style="margin:18px 0 12px" class="action-row"><h3 style="margin:0">${revisions?'Initial Here':'Sign in the box'}</h3>${btn('Clear','clear-sign','secondary','smallbtn')}</div>
@@ -555,6 +555,11 @@ function auctionDetails(){const a=auctionMeta(),s=selectedAuction();return topBa
  <div class="card"><h2>Open the auction operator</h2>${safeNote('Observed RTA path: Auctions → row body → Prior Offer / Start Auction / Cancel. Start Auction opens the operator screen, which contains another Start Auction button.','minimal')}<div class="btn-group">${btn('Prior Offer','prior-offer','secondary')}${btn(s.elapsedStored?'Continue Auction':'Start Auction','enter-auction','cyan')}${btn('Back to Auctions','back-auctions','ghost')}</div></div>
  ${s.result?`<div class="card"><h2>Recorded demo result</h2>${kv('Outcome',badge(s.result,'signed'))}${kv('Last demo bid',s.bids.length?money(s.bids.at(-1).amount):'No recorded bids')}${btn('View in Results','open-results','secondary')}</div>`:''}
  </div><aside><div class="card"><h2>Listing actions</h2>${auctionListingActions.map(t=>`<div class="linkrow"><span class="small">${esc(t)}</span>${auctionListingAction(t,ic('next'),'ghost','smallbtn iconbtn')}</div>`).join('')}${btn('Bidder registration guide','bidder-registration-guide','secondary','smallbtn')}</div></aside></div>`;}
+function correctionHistory(s){
+ if(!s.corrections?.length)return '';
+ return `<div class="card"><h2>Bid corrections</h2><ul>${s.corrections.map(event=>
+  `<li>Removed bid #${event.bid.n} · ${money(event.bid.amount)} · ${esc(bidLabel(event.bid))} · ${esc(event.at)}</li>`).join('')}</ul></div>`;
+}
 function operatorPage(){const p=auctionMeta(),s=selectedAuction(),active=Boolean(s.startedAt&&!s.result);const elapsed=s.elapsedStored+(s.startedAt?Math.floor((Date.now()-s.startedAt)/1000):0),last=s.bids.length?s.bids.at(-1).amount:0;const num=s.typed===''?0:Number(s.typed);return topBack('Auctions','operator-back')+wrapTitle(p.address,`${p.suburb} · Auction Operator`,`${s.result?badge(s.result+' · demo','signed'):btn('PASSED IN','passed-in','danger','',active?'':'disabled')}`)+
  `<div class="operator-grid"><div>
  <div class="card"><div class="card-head"><div><h2>Time elapsed</h2><div class="timer" id="auction-timer">${timeFmt(elapsed)}</div></div><div style="text-align:right">${active?`<div class="auction-active"><span class="pulse"></span> Auction running locally</div>`:s.result?badge('Completed · demo','signed'):btn(s.elapsedStored?'Continue Auction':'Start Auction','start-timer','cyan')}<p class="subtle" style="margin-top:10px">${btn('On the market · '+(s.onMarket?'On':'Off'),'market-demo','secondary','smallbtn',active?'':'disabled')}</p></div></div>
@@ -563,7 +568,7 @@ function operatorPage(){const p=auctionMeta(),s=selectedAuction(),active=Boolean
  ${s.bids.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>#</th><th>Amount</th><th>Bidder</th><th>Time</th><th>Correction</th></tr></thead><tbody>${[...s.bids].reverse().map(b=>`<tr><td>${b.n}</td><td><strong>${money(b.amount)}</strong></td><td>${esc(bidLabel(b))}</td><td>${esc(b.time)}</td><td>${active?btn('Remove older bid · demo','remove-history','ghost','smallbtn',`data-id="${b.n}"`):'—'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Empty list<br><span class="small">The current bid stays separate from history.</span></div>`}
  ${safeNote('The Mac test preserved $5 across pause and resume. Apply +500 to move $5 into history and make $505 current. Delete Last Bid restores the previous current amount. Older-row correction remains unverified.','warn')}
  </div>
- ${s.result?`<div class="card" style="margin-top:16px"><h2>Auction outcome</h2>${kv('Result',badge(s.result,'signed'))}${kv('Final recorded amount',s.bids.length?money(last):'None')}${btn('Open Results','open-results','cyan')}</div>`:''}
+ ${correctionHistory(s)}${s.result?`<div class="card" style="margin-top:16px"><h2>Auction outcome</h2>${kv('Result',badge(s.result,'signed'))}${kv('Final recorded amount',s.bids.length?money(last):'None')}${btn('Open Results','open-results','cyan')}</div>`:''}
  </div><aside>
  <div class="card"><div class="card-head"><div><h2>Current Bid Amount</h2><p>Current bid stays separate from history</p></div>${s.typed!==''?btn('Delete Last Bid','clear-bid','danger','smallbtn',active?'':'disabled'):''}</div>
  <div class="big-amount mono" id="staged-bid">${s.typed!==''?money(num):'—'}</div>
@@ -591,7 +596,7 @@ function soldReviewPage(){
 }
 function auctionResultDetail(){const p=auctionMeta(),s=selectedAuction();const bid=s.bids.at(-1);return topBack('Results','open-results')+wrapTitle(p.address,`${p.suburb} · Local demonstration result`,btn('Back to Results','open-results','secondary'))+
  `<div class="layout-2"><div><div class="card"><div class="card-head"><div><h2>Auction Result</h2><p>Results detail · local state only</p></div>${badge(s.result||'Not closed',s.result?'signed':'draft')}</div>${kv('Property',esc(p.address))}${kv('Auction date',datePretty(p.date))}${kv('Outcome',badge(s.result||'Unknown',s.result?'signed':'draft'))}${kv('Final demo bid',bid?money(bid.amount):'No completed bid')}${kv('Unique bidders',String(s.bidders))}${kv('Bids in this result',String(s.bids.length))}${kv('Public visibility','Local browser only')}${kv('Notifications','None sent')}<hr class="rule"/><h3>Record of bids</h3>${s.bids.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>No.</th><th>Amount</th><th>Bidder</th><th>Time</th></tr></thead><tbody>${s.bids.map(b=>`<tr><td>${b.n}</td><td>${money(b.amount)}</td><td>${esc(bidLabel(b))}</td><td>${esc(b.time)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No recorded bids</div>'}</div>
- <div class="card"><h2>Continue to Contract of Sale</h2><p class="small muted">CG’s CRM handoff would connect an auction outcome to contract preparation. The actual RTA same-record transition has not yet been observed.</p>${btn(ic('next')+' Open linked sale workflow (demo)','auction-to-sale','cyan')}</div></div>
+ ${correctionHistory(s)}<div class="card"><h2>Continue to Contract of Sale</h2><p class="small muted">CG’s CRM handoff would connect an auction outcome to contract preparation. The actual RTA same-record transition has not yet been observed.</p>${btn(ic('next')+' Open linked sale workflow (demo)','auction-to-sale','cyan')}</div></div>
  <aside><div class="card"><h2>Evidence boundary</h2>${safeNote('RTA Results is an observed tab. Its exact link to an auction, publication rules, and post-auction contract generation remain unverified. This page is a proposed Collings CRM result handoff.','warn')}</div></aside></div>`;}
 function designPage(){const palette=[['Primary cyan','#2dc8db'],['Deep navy','#0d2427'],['Surface white','#FFFFFF'],['Canvas','#f5f7f8'],['Pale cyan','#eafbfd'],['Border','#e2e6e8'],['Secondary text','#626c71'],['Success','#16a36a'],['Warning','#d99018'],['Danger','#dc3545'],['Info','#1497a8'],['Success tint','#e9f8f1'],['Warning tint','#fff4e2'],['Danger tint','#fbecea'],['Info tint','#f3fcfd']];
 return topBack('Sales','back-sales')+wrapTitle('Collings Portal Design System','Council Agent Flow v4 · applied component styles')+
@@ -616,9 +621,20 @@ function updateSidebar(){
 }
 function render(){iconTabs();updateSidebar();let body='';switch(view){case 'sale-detail':body=saleDetail();break;case 'offer':body=offerPage();break;case 'upload':body=uploadPage();break;case 'preview':body=previewPage();break;case 'recipient':body=recipientPage();break;case 'auction-details':body=auctionDetails();break;case 'operator':body=operatorPage();break;case 'sold-review':body=soldReviewPage();break;case 'result-detail':body=auctionResultDetail();break;case 'design':body=designPage();break;case 'new-record':body=newRecordPage();break;default:body=listPage();break}
  $('#app').innerHTML=body;renderModal();setupCanvases();}
-function openDialog(title,description,buttons=[],after=''){modal={title,description,buttons,after};renderModal()}
+let modalInvoker=null;
+function openDialog(title,description,buttons=[],after=''){
+ if(!modal)modalInvoker=document.activeElement;
+ modal={title,description,buttons,after};renderModal()
+}
 function closeDialog(){modal=null;renderModal()}
-function renderModal(){scheduleTour();let root=$('#modal-root');if(!modal){root.innerHTML='';return}root.innerHTML=`<div class="modal-layer" role="presentation"><section role="dialog" aria-modal="true" aria-label="${esc(modal.title)}" class="modal-panel"><div class="modal-head"><h2>${esc(modal.title)}</h2>${btn(ic('x'),'close-dialog','ghost','smallbtn iconbtn','aria-label="Close dialog"')}</div><div class="modal-body">${modal.description}${modal.after||''}<div class="modal-footer">${modal.buttons.map(b=>btn(b.text,b.action,b.style||'secondary','',b.props||'')).join('')}</div></div></section></div>`}
+function renderModal(){scheduleTour();let root=$('#modal-root');if(!modal){
+ if(root.firstChild){
+  root.replaceChildren();
+  if(modalInvoker?.isConnected&&modalInvoker!==document.body)modalInvoker.focus({preventScroll:true});
+  else {const heading=$('#app h1');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});}
+ }
+ modalInvoker=null;return
+}root.innerHTML=`<div class="modal-layer" role="presentation"><section role="dialog" tabindex="-1" aria-modal="true" aria-label="${esc(modal.title)}" class="modal-panel"><div class="modal-head"><h2>${esc(modal.title)}</h2>${btn(ic('x'),'close-dialog','ghost','smallbtn iconbtn','aria-label="Close dialog"')}</div><div class="modal-body">${modal.description}${modal.after||''}<div class="modal-footer">${modal.buttons.map(b=>btn(b.text,b.action,b.style||'secondary','',b.props||'')).join('')}</div></div></section></div>`;root.querySelector("[role=dialog]").focus({preventScroll:true})}
 function salePrompt(id){saleId=id;openDialog('Download Contract',`<p>Do you wish to download the contract? If you do not download the contract, you will be reporting a sale without signing electronically.</p>${safeNote('Exact prompt observed in the RTA Mac app. The destination of Yes is not verified; the prototype opens a clearly labelled local contract staging screen.','warn')}`,[{text:'Cancel',action:'close-dialog'},{text:'No · Open Private Sales',action:'prompt-no'},{text:'Yes · Contract path (demo)',action:'prompt-yes',style:'cyan'}])}
 function auctionSheet(id){auctionId=id;const s=selectedAuction();openDialog('Auction actions',`<p class="muted small">${esc(auctionMeta().address)} · Observed action sheet</p>`,[{text:'Cancel',action:'close-dialog'},{text:'Prior Offer',action:'prior-offer'},{text:s.elapsedStored||s.startedAt?'Continue Auction':'Start Auction',action:'enter-auction',style:'cyan'}])}
 function moreSheet(kind,id){if(kind==='sale'){saleId=id;openDialog('Sales · more actions',`<div class="modal-action">${['Verbal Offer','Edit access settings','Send Offer Link','Edit Vendor Details'].map(t=>btn(t,'unverified-action','ghost','full',`data-label="${esc(t)}"`)).join('')}</div>${safeNote('These are observed RTA labels. Their resulting screens were not established.','minimal')}`,[{text:'Cancel',action:'close-dialog'}])}else{auctionId=id;openDialog('Auctions · more actions',`<div class="modal-action">${auctionListingActions.map(t=>auctionListingAction(t,esc(t),'ghost','full')).join('')}</div>`,[{text:'Cancel',action:'close-dialog'}])}}
@@ -626,21 +642,31 @@ function sendDialog(role){const s=selectedSale(),buyer=role==='purchaser',party=
 if(!s.contractGenerated||s.exchangeComplete)return;
 if(needsInitials&&!s.revisionSaved)return notify('Complete vendor signing and choose Options → Save revision first.');
 const label=buyer?'Purchaser(s)':'Vendor(s)';const name=esc(party?.name||'Unnamed');openDialog(`Send For Offsite Signing - ${label}`,`<p>The RTA guide shows this agent-side action after <b>Options → Save</b>. This control will only change local demonstration state.</p>
-${kv('Recipient',name)}${kv('Email',party?.email?esc(party.email):'<span style="color:var(--amber)">Blank in test record</span>')}${kv('Action',needsInitials?'Request initials on revised price':'Invite to sign')}
+${kv('Contract version',String(s.contractVersion||1))}${kv('Recipient',name)}${kv('Email',party?.email?esc(party.email):'<span style="color:var(--amber)">Blank in test record</span>')}${kv('Action',needsInitials?'Request initials on revised price':'Invite to sign')}
 ${safeNote('No external email, signing link, webhook, or notification will be sent. Recipient landing screens are proposed simulations where the guide has no visual evidence.','warn')}`,[{text:'Cancel',action:'close-dialog'},{text:'Simulate signing request',action:'confirm-send',style:'cyan',props:`data-role="${role}"`}]);}
 function auctionResultConfirm(kind){const s=selectedAuction();openDialog(kind==='PASSED IN'?'Passed In':'Sold · demo',`<p>You're about to mark this fictional auction <b>${esc(kind)}</b> in this browser.</p>${kv('Earlier bids',String(s.bids.length))}${kv('Current amount',Number(s.typed)>0?money(s.typed):'No current bid')}${kv('Visibility','Local browser only')}${kv('Notifications','None sent')}${safeNote('PASSED IN was observed in RTA, but the confirmation, publication, notification and Results effects were unverified. This confirmation updates only the local demo.','warn')}`,[{text:'Cancel',action:'close-dialog'},{text:'Confirm local outcome',action:'confirm-outcome',style:'cyan',props:`data-value="${esc(kind)}"`}])}
 function syncTextField(el){const key=el.dataset.field;if(key){const s=selectedSale();if(view==='offer'&&key in offerDraft.fields){const s=offerDraft;s.fields[key]=el.value;if(key==='price'||key==='deposit'){const residual=$('input[aria-label="Residual on settlement"]');if(residual)residual.value=money(Number(s.fields.price)-Number(s.fields.deposit))}}else if(view==='upload'){if(!window.uploadDraft)window.uploadDraft={};window.uploadDraft[key]=el.value;}return;}
  if(el.dataset.party&&offerDraft){const p=offerDraft[el.dataset.party][Number(el.dataset.i)];if(p)p[el.dataset.key]=el.value;return;}
  if(el.id==='listing-search'){search=el.value;const isSale=tab==='Sales';const props=(isSale?sampleSales:sampleAuctions).filter(x=>(x.address+' '+x.suburb).toLowerCase().includes(search.toLowerCase()));const rows=$('#listing-rows');if(rows)rows.innerHTML=props.length?props.map(p=>listRow(p,isSale)).join(''):'<div class="empty">No properties match your search.</div>';return;}
- if(el.id==='manual-bid'){selectedAuction().typed=el.value.replace(/[^0-9.]/g,'');persist();const amount=$('#staged-bid');if(amount)amount.textContent=selectedAuction().typed!==''?money(Number(selectedAuction().typed)):'—';const s=selectedAuction(),value=Number(s.typed),sold=$('[data-action="sold-demo"]');if(sold)sold.disabled=!s.startedAt||!s.onMarket||Boolean(s.result)||value<=0;document.querySelectorAll('[data-action="preset"]').forEach(control=>{control.disabled=!s.startedAt||Boolean(s.result)||value<=0;control.querySelector('small').textContent=money((s.typed===''?(s.bids.at(-1)?.amount||0):value)+Number(control.dataset.value));});return;}
+ if(el.id==='manual-bid'){const proposed=el.value,auction=selectedAuction();
+ if(!auction.startedAt||auction.result)return;
+ if(auction.currentBidder||auction.bids.length){
+  el.value=auction.typed;notify('Use an increment or Record demo bid to add the next bid.');return;
+ }
+ if(proposed!==''&&!validBidAmount(Number(proposed))){
+  el.setCustomValidity('Enter a positive whole-dollar bid.');el.reportValidity();return;
+ }
+ el.setCustomValidity('');auction.typed=proposed;persist();const amount=$('#staged-bid');if(amount)amount.textContent=selectedAuction().typed!==''?money(Number(selectedAuction().typed)):'—';const s=selectedAuction(),value=Number(s.typed),sold=$('[data-action="sold-demo"]');if(sold)sold.disabled=!s.startedAt||!s.onMarket||Boolean(s.result)||value<=0;document.querySelectorAll('[data-action="preset"]').forEach(control=>{control.disabled=!s.startedAt||Boolean(s.result)||value<=0;control.querySelector('small').textContent=money((s.typed===''?(s.bids.at(-1)?.amount||0):value)+Number(control.dataset.value));});return;}
 }
 function openRecipient(role,mode='offsite',initial=false){recipientRole=role;recipientMode=mode;recipientInitialOnly=initial;consent=false;signingConsentAccepted=false;strokes=0;signingStep=initial?'initials':'signature';changeRoute('Sales','recipient')}
 function goToSale(id){saleId=id;changeRoute('Sales','sale-detail')}
 function startAuctionTimer(){const s=selectedAuction();if(s.result){notify('This demo auction already has a recorded outcome.');return;}if(!s.startedAt){s.startedAt=Date.now();persist();notify('Auction timer started locally. No bid has been recorded.')}render()}
 function currElapsed(s){return s.elapsedStored+(s.startedAt?Math.floor((Date.now()-s.startedAt)/1000):0)}
 const demoBidders=['Paddle 1 · Fictional bidder','Paddle 2 · Fictional bidder','Vendor bid'];
+function validBidAmount(value){return Number.isSafeInteger(value)&&value>0;}
 function archiveCurrentBid(s){
- s.bids.push({n:Math.max(0,...s.bids.map(b=>b.n))+1,amount:Number(s.typed),time:todayShort(),bidder:s.currentBidder||''});
+ if(!validBidAmount(Number(s.typed)))return;
+ s.bids.push({n:Math.max(0,...s.bids.map(b=>b.n),...(s.corrections||[]).map(event=>event.bid.n))+1,amount:Number(s.typed),time:todayShort(),bidder:s.currentBidder||''});
 }
 function bidLabel(b){
  return b.bidder || (b.vendor?'Vendor bid':'Unassigned');
@@ -649,7 +675,7 @@ function recordDemoBid(){
  const s=selectedAuction(), amount=Number($('#demo-bid-amount').value), bidder=$('#demo-bidder').value;
  const error=$('#demo-bid-error');
  if(!s.startedAt||s.result)return;
- if(!Number.isSafeInteger(amount)||amount<=0){error.textContent='Enter a positive whole-dollar bid.';return;}
+ if(!validBidAmount(amount)){error.textContent='Enter a positive whole-dollar bid.';return;}
  if(amount<=Number(s.typed)){error.textContent='Enter a bid above the current amount.';return;}
  if(!demoBidders.includes(bidder)){error.textContent='Choose a fictional bidder.';return;}
  if(Number(s.typed)>0)archiveCurrentBid(s);
@@ -671,6 +697,24 @@ function stageContract(){const s=selectedSale(),p=saleMeta(),info=window.uploadD
  if(info.uploadType&&info.uploadType!=='Private Sale'){openDialog('Contract type mismatch',`<p>This document is being staged from a <b>Private Sale</b> record. Choose Private Sale under Contract Type to continue.</p>`,[{text:'Return to form',action:'close-dialog'}]);return}
  if(info.uploadAddress&&info.uploadAddress.trim()!==p.address.trim()){openDialog('Address mismatch',`<p>RTA’s upload guide says the property address must match the listing exactly. The entered address does not match <b>${esc(p.address)}</b>.</p>${safeNote('A mismatch in the real process can create duplicate listings. No file was submitted.','warn')}`,[{text:'Return to form',action:'close-dialog'}]);return}
  s.contractReady=true;if(!s.offerSaved)s.offerSaved=true;logSale('Fictional contract staged locally (not submitted to RTA)');changeRoute('Sales','sale-detail');notify('Local demonstration contract staged. No external upload occurred.')}
+function contractSnapshot(s){
+ return structuredClone({version:s.contractVersion||1,fields:s.fields,buyers:s.buyers,vendors:s.vendors,
+  signatureData:s.signatureData,initialData:s.initialData});
+}
+function reviseSavedContract(s){
+ const versions=s.contractVersions??=[];
+ versions.push(contractSnapshot(s));
+ s.contractVersion=(s.contractVersion||1)+1;
+ const requests=s.signingRequests??={};
+ for(const request of Object.values(requests)){
+  if(request.status==='Pending')request.status='Superseded';
+ }
+ s.purchaserRequested=false;s.vendorRequested=false;s.purchaserReinitialRequested=false;
+}
+function activeSigningRequest(s,role,kind){
+ const request=s.signingRequests?.[role];
+ return request?.version===(s.contractVersion||1)&&request.kind===kind&&request.status==='Pending';
+}
 function saveOffer(next='sale-detail'){const s=selectedSale(),draft=offerDraft;if(!draft||s.exchangeComplete)return;if(!draft.vendors[0]?.capacity){openDialog('Required field',`<p>RTA requires the vendor’s <b>Nature of person signing</b>. Select Self or the appropriate capacity, then save.</p>` ,[{text:'Return to offer',action:'close-dialog'}]);return}
  if(!Number.isFinite(Number(draft.fields.price))||Number(draft.fields.price)<=0){notify('Enter a valid Sale Price.');return}
  const signed=s.purchaserSigned||s.vendorSigned;
@@ -681,11 +725,17 @@ function saveOffer(next='sale-detail'){const s=selectedSale(),draft=offerDraft;i
  if(s.vendorSigned&&!s.purchaserSigned&&Number(s.fields.price)!==Number(draft.fields.price)){
   notify('Price amendment in this demo requires a purchaser-first signature.');return;
  }
+ const changed=JSON.stringify(s.fields)!==JSON.stringify(draft.fields)||JSON.stringify(s.buyers)!==JSON.stringify(draft.buyers)||JSON.stringify(s.vendors)!==JSON.stringify(draft.vendors)||pendingAttachments.length>0;
+ if(changed&&s.contractGenerated){
+  reviseSavedContract(s);
+  if(!signed)s.contractGenerated=false;
+ }
  Object.assign(s,{fields:draft.fields,buyers:draft.buyers,vendors:draft.vendors});
  if(s.purchaserSigned && s.lastSignedPrice!==undefined){
   if(Number(s.revisionPrice??s.lastSignedPrice)!==Number(s.fields.price)){
    s.priceChanged=true;s.revisionPrice=Number(s.fields.price);s.vendorSigned=false;
    s.vendorInitialled=false;s.purchaserReinitialled=false;s.purchaserReinitialRequested=false;s.markersPrepared=false;s.revisionSaved=false;
+   delete s.signatureData.vendor;delete s.initialData.vendor;delete s.initialData.purchaser;
    logSale(`Sale price revised from ${money(s.lastSignedPrice)} to ${money(s.fields.price)}; further initials required`);
   }
  }
@@ -702,8 +752,15 @@ function savePreview(){const s=selectedSale();if(!s.contractReady){openDialog('C
  if(!s.vendors[0]?.capacity){notify('Select the vendor Nature of person signing first.');return}
  if(s.exchangeComplete){goToSale(saleId);return}if(!s.offerSaved)s.offerSaved=true;s.contractGenerated=true;logSale('Options → Save · demonstration Contract of Sale prepared');showOptions=false;changeRoute('Sales','sale-detail');notify('Contract preview saved for local demonstration. No RTA contract generated.')}
 function completeSign(){const s=selectedSale(),vendor=recipientRole==='vendor',isInit=recipientInitialOnly||(vendor&&signingStep==='initials');if(!signingConsentAccepted)return;
+ const role=vendor?'vendor':'purchaser';
+ const kind=isInit?'initials':'signature';
+ if(recipientMode==='offsite'&&!activeSigningRequest(s,role,kind)&&!(vendor&&isInit&&s.vendorSigned&&s.signingRequests?.vendor?.version===(s.contractVersion||1))){notify('Prepare a new request for this contract version.');return;}
  if(strokes<1){notify(isInit?'Draw demonstration initials first.':'Draw a demonstration signature first.');return}
  const cv=$('#signature-canvas'),im=cv?.toDataURL('image/png')||'';
+ if(recipientMode==='offsite'||!isInit){
+  const request=s.signingRequests?.[role];
+  if(request?.version===(s.contractVersion||1)&&request.status==='Pending')request.status='Completed';
+ }
  if(isInit){if(vendor){s.vendorInitialled=true;s.initialData.vendor=im;logSale('Vendor initialled revised price (local simulation)')}else{s.purchaserReinitialled=true;s.initialData.purchaser=im;logSale('Purchaser initialled revised price (local simulation)')}
   consent=false;showSigningConfirmation('Demo initials recorded');return}
  if(vendor){s.vendorSigned=true;s.signatureData.vendor=im;logSale(`${recipientMode==='in-room'?'In-room':'Offsite'} vendor signature simulated`);if(s.priceChanged&&!s.vendorInitialled){consent=false;signingConsentAccepted=false;strokes=0;signingStep='initials';persist();render();notify('Vendor signature captured. Please initial the revised price.');return;}}
@@ -835,14 +892,27 @@ function doAction(el){const act=el.dataset.action;const id=el.dataset.id,val=el.
  case 'send-purchaser':sendDialog('purchaser');break;
  case 'send-vendor':sendDialog('vendor');break;
  case 'confirm-send':{
-  const r=el.dataset.role,s=selectedSale();if(r==='purchaser'){if(s.priceChanged&&s.purchaserSigned&&!s.purchaserReinitialled){s.purchaserReinitialRequested=true;logSale('Updated purchaser initials request staged locally')}else{s.purchaserRequested=true;logSale('Send For Offsite Signing - Purchaser(s) · simulated')}}else{s.vendorRequested=true;logSale('Send For Offsite Signing - Vendor(s) · simulated')}
+  const r=el.dataset.role,s=selectedSale();
+  const revised=r==='purchaser'&&s.priceChanged&&s.purchaserSigned&&!s.purchaserReinitialled;
+  if(!s.contractGenerated||s.exchangeComplete||(revised&&!s.revisionSaved))break;
+  (s.signingRequests??={})[r]={version:s.contractVersion||1,kind:revised?'initials':'signature',status:'Pending'};
+  if(r==='purchaser'){if(s.priceChanged&&s.purchaserSigned&&!s.purchaserReinitialled){s.purchaserReinitialRequested=true;logSale('Updated purchaser initials request staged locally')}else{s.purchaserRequested=true;logSale('Send For Offsite Signing - Purchaser(s) · simulated')}}else{s.vendorRequested=true;logSale('Send For Offsite Signing - Vendor(s) · simulated')}
   persist();closeDialog();goToSale(saleId);notify('Offsite signing request simulated. Nothing was emailed.');break}
- case 'purchaser-view':{const s=selectedSale();if(s.priceChanged&&s.purchaserSigned&&(!s.revisionSaved||!s.purchaserReinitialRequested)&&!s.purchaserReinitialled){sendDialog('purchaser');break}openRecipient('purchaser','offsite',s.priceChanged&&s.purchaserSigned&&!s.purchaserReinitialled);break;}
+ case 'purchaser-view':{
+  const s=selectedSale(),revised=s.priceChanged&&s.purchaserSigned&&!s.purchaserReinitialled;
+  if((revised||!s.purchaserSigned)&&!activeSigningRequest(s,'purchaser',revised?'initials':'signature')){
+   sendDialog('purchaser');break;
+  }
+  openRecipient('purchaser','offsite',revised);break;}
  case 'vendor-room':{
   const s=selectedSale();if(!s.contractGenerated||s.exchangeComplete)break;
   if(s.priceChanged&&!s.markersPrepared){openDialog('Prepare Signatures first',`<p>For the RTA guide’s price-revision route, the agent chooses <b>Options → Prepare Signatures</b> before the vendor signs and initials.</p>`,[{text:'Cancel',action:'close-dialog'},{text:'Prepare Signatures',action:'prepare-signatures',style:'cyan'}]);break}
   openRecipient('vendor','in-room',false);if(s.vendorSigned&&s.priceChanged&&!s.vendorInitialled)signingStep='initials';render();break}
- case 'vendor-view':openRecipient('vendor','offsite',false);break;
+ case 'vendor-view':
+  if(!selectedSale().vendorSigned&&!activeSigningRequest(selectedSale(),'vendor','signature')){sendDialog('vendor');break}
+  openRecipient('vendor','offsite',false);
+  if(selectedSale().vendorSigned&&selectedSale().priceChanged&&!selectedSale().vendorInitialled){signingStep='initials';render()}
+  break;
  case 'save-revision':{
   const s=selectedSale();
   if(s.priceChanged&&s.vendorSigned&&s.vendorInitialled&&!s.exchangeComplete){
@@ -870,13 +940,14 @@ function doAction(el){const act=el.dataset.action;const id=el.dataset.id,val=el.
  case 'preset':{
   const s=selectedAuction();
   const current=Number(s.typed);
-  if(!s.startedAt||s.result||!Number.isFinite(current)||current<=0)break;
+  if(!s.startedAt||s.result||!validBidAmount(current)||!validBidAmount(current+Number(val)))break;
   archiveCurrentBid(s);
   s.typed=String(current+Number(val));s.currentBidder='';persist();render();break}
  case 'bid-key':{
-  const s=selectedAuction();if(!s.startedAt||s.result){notify('Start the auction timer first.');break}const k=val;if(k==='+')break;
-  if(k==='K'||k==='M'){const n=Number(s.typed);if(n>0){s.typed=String(n*(k==='K'?1000:1000000))}else{notify('Type a number before using K or M.');break}}
-  else if(k==='.') {if(!s.typed.includes('.'))s.typed=(s.typed||'0')+'.'} else if(s.typed.replace(/[^0-9]/g,'').length<12)s.typed+=k;
+  const s=selectedAuction();if(!s.startedAt||s.result){notify('Start the auction timer first.');break}const k=val;if(k==='+')break;if(k==='.'){notify('Enter whole-dollar bids only.');break}
+  if(s.currentBidder||s.bids.length){notify('Use an increment or Record demo bid to add the next bid.');break}
+  if(k==='K'||k==='M'){const n=Number(s.typed)*(k==='K'?1000:1000000);if(validBidAmount(n)){s.typed=String(n)}else{notify('Enter a valid whole-dollar amount before using K or M.');break}}
+  else if(s.typed.length<12)s.typed+=k;
   persist();render();break}
  case 'clear-bid':{
   const s=selectedAuction();
@@ -893,7 +964,10 @@ function doAction(el){const act=el.dataset.action;const id=el.dataset.id,val=el.
  case 'confirm-remove-history':{
   const s=selectedAuction();
   if(!s.startedAt||s.result)break;
-  s.bids=s.bids.filter(b=>String(b.n)!==id);persist();closeDialog();render();
+  const bid=s.bids.find(b=>String(b.n)===id);
+  if(!bid)break;
+  (s.corrections??=[]).push({action:'removed',bid:{...bid},at:todayShort()});
+  s.bids=s.bids.filter(b=>b!==bid);persist();closeDialog();render();
   notify('Earlier bid removed from local history.');break}
  case 'passed-in':if(selectedAuction().startedAt&&!selectedAuction().result)auctionResultConfirm('PASSED IN');break;
  case 'market-demo':{
@@ -901,7 +975,7 @@ function doAction(el){const act=el.dataset.action;const id=el.dataset.id,val=el.
   if(s.startedAt&&!s.result){s.onMarket=!s.onMarket;persist();render()}break}
  case 'sold-demo':{
   const s=selectedAuction();
-  if(!s.startedAt||s.result||!s.onMarket||Number(s.typed)<=0)break;
+  if(!s.startedAt||s.result||!s.onMarket||!validBidAmount(Number(s.typed)))break;
   openDialog('SOLD · documented example',`<label class="field">Registered bidders<input id="sold-count" type="number" min="0" step="1" value="${s.bidders}"></label>
    <label class="field">Disclose sold result?<select id="sold-disclose"><option>No</option><option>Yes</option></select></label>
    <p class="help-text">Both choices stay local in this simulation.</p>`,[
@@ -914,7 +988,7 @@ function doAction(el){const act=el.dataset.action;const id=el.dataset.id,val=el.
   changeRoute('Auctions','sold-review');break}
  case 'sold-submit':{
   const s=selectedAuction();
-  if(!soldDraft||!s.startedAt||s.result)break;
+  if(!soldDraft||!s.startedAt||s.result||!validBidAmount(Number(s.typed)))break;
   if(!strokes){notify('Draw a demonstration signature before submitting.');break}
   s.elapsedStored=currElapsed(s);s.startedAt=null;
   s.soldDisclosure=soldDraft.disclose;s.bidders=soldDraft.count;
@@ -956,7 +1030,20 @@ document.addEventListener('change',e=>{
   closeDialog();render();$('#conditions')?.scrollIntoView({block:'nearest'});
  }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal)closeDialog()});
+document.addEventListener('keydown',e=>{
+ if(!modal)return;
+ if(e.key==='Escape'){e.preventDefault();closeDialog();return}
+ if(e.key!=='Tab')return;
+ const dialog=$('#modal-root [role="dialog"]');
+ const controls=[...dialog.querySelectorAll('button,input,select,textarea,a[href]')]
+  .filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length);
+ if(!controls.length){e.preventDefault();return}
+ const active=document.activeElement;
+ const first=controls[0],last=controls.at(-1);
+ if(!controls.includes(active)||(e.shiftKey?active===first:active===last)){
+  e.preventDefault();(e.shiftKey?last:first).focus();
+ }
+});
 setInterval(()=>{if(view==='operator'){const s=selectedAuction();if(s.startedAt&&!s.result){const el=$('#auction-timer');if(el)el.textContent=timeFmt(currElapsed(s))}}},1000);
 // Restore sale files created by demo auction-to-contract handoffs.
 try{const raw=JSON.parse(localStorage.getItem(STORE)||'null');if(Array.isArray(raw?.generatedAuctions)){db.generatedAuctions=[];for(const a of raw.generatedAuctions){if(!a.id||sampleAuctions.some(x=>x.id===a.id))continue;sampleAuctions.push(a);db.generatedAuctions.push(a);db.auctions[a.id]=raw.auctions?.[a.id]||makeAuction();}}if(Array.isArray(raw?.generatedSales)){db.generatedSales=[];for(const p of raw.generatedSales){if(!p.id||sampleSales.some(s=>s.id===p.id))continue;sampleSales.push(p);db.generatedSales.push(p);db.sales[p.id]=raw.sales?.[p.id]||makeSale(p,1);}}}catch(e){}
